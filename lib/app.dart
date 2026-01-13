@@ -13,7 +13,8 @@ class App extends StatelessWidget {
       title: 'Expert Review',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6DBB6D)),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6FC874)),
+        scaffoldBackgroundColor: const Color(0xFFF7F7F7),
       ),
       home: UnreviewedListScreen(repo: repo),
     );

@@ -3,8 +3,14 @@ import 'package:flutter/material.dart';
 class CircleIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
+  final Color iconColor;
 
-  const CircleIconButton({super.key, required this.icon, required this.onTap});
+  const CircleIconButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.iconColor = Colors.black,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +22,7 @@ class CircleIconButton extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Icon(icon, size: 18),
+          child: Icon(icon, size: 18, color: iconColor),
         ),
       ),
     );
@@ -133,8 +139,8 @@ class MatchBadge extends StatelessWidget {
     Color bg;
     Color fg;
     if (percent >= 80) {
-      bg = const Color(0xFFE7F6EA);
-      fg = const Color(0xFF2E7D32);
+      bg = const Color(0xFFE6F5E8);
+      fg = const Color(0xFF6FC874);
     } else if (percent >= 50) {
       bg = const Color(0xFFFFF3DF);
       fg = const Color(0xFFB26A00);

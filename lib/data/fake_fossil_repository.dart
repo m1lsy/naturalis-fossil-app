@@ -11,9 +11,9 @@ class FakeFossilRepository implements FossilRepository {
       location: 'Zandvoort, NL',
       matchPercent: 67,
       imageUrls: [
-        'https://images.unsplash.com/photo-1526318472351-c75fcf070305?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1526318472351-c75fcf070305?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1526318472351-c75fcf070305?auto=format&fit=crop&w=1200&q=80',
+        'https://upload.wikimedia.org/wikipedia/commons/7/78/Ammonite_section.JPG',
+        'https://upload.wikimedia.org/wikipedia/commons/9/9e/Ammonite-fossil-25-45mm.jpg',
+        'https://upload.wikimedia.org/wikipedia/commons/1/13/Ammonite_fossil_3.jpg',
       ],
       tags: ['Shape', 'Texture', 'Color'],
       aiDescription:
@@ -26,7 +26,7 @@ class FakeFossilRepository implements FossilRepository {
       location: 'Texel, NL',
       matchPercent: 93,
       imageUrls: [
-        'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80',
+        'https://upload.wikimedia.org/wikipedia/commons/7/73/Colby_Site_mammoth_bones.jpg',
       ],
       tags: ['Texture', 'Color'],
       aiDescription:
@@ -38,7 +38,7 @@ class FakeFossilRepository implements FossilRepository {
       location: 'Scheveningen, NL',
       matchPercent: 23,
       imageUrls: [
-        'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=80',
+        'https://upload.wikimedia.org/wikipedia/commons/f/f9/PSM_V01_D225_Ivory_fossil.jpg',
       ],
       tags: ['Color'],
       aiDescription:

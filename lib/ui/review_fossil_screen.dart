@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../domain/fossil.dart';
 import '../domain/fossil_repository.dart';
@@ -14,10 +16,12 @@ class ReviewFossilScreen extends StatefulWidget {
   State<ReviewFossilScreen> createState() => _ReviewFossilScreenState();
 }
 
-class _ReviewFossilScreenState extends State<ReviewFossilScreen> {
+class _ReviewFossilScreenState extends State<ReviewFossilScreen>
+    with SingleTickerProviderStateMixin {
   late Fossil _fossil;
   final PageController _page = PageController();
   int _pageIndex = 0;
+  bool _isImageExpanded = false;
 
   @override
   void initState() {
@@ -47,121 +51,198 @@ class _ReviewFossilScreenState extends State<ReviewFossilScreen> {
     );
   }
 
+  void _toggleImageExpanded() {
+    setState(() => _isImageExpanded = !_isImageExpanded);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF7F7F7),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  CircleIconButton(
-                    icon: Icons.arrow_back,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                  const Spacer(),
-                  CircleIconButton(icon: Icons.more_horiz, onTap: () {}),
-                ],
-              ),
-              const SizedBox(height: 12),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const collapsedAspectRatio = 16 / 11;
+              const expandedAspectRatio = 4 / 5;
+              final collapsedWidth = constraints.maxWidth;
+              final collapsedHeight = collapsedWidth / collapsedAspectRatio;
+              final availableHeight = constraints.maxHeight - (kToolbarHeight + 12);
+              var expandedWidth = collapsedWidth;
+              var expandedHeight = expandedWidth / expandedAspectRatio;
+              if (expandedHeight > availableHeight) {
+                expandedHeight = availableHeight;
+                expandedWidth = expandedHeight * expandedAspectRatio;
+              }
+              final imageWidth = _isImageExpanded ? expandedWidth : collapsedWidth;
+              final imageHeight = _isImageExpanded ? expandedHeight : collapsedHeight;
+              final detailsHeight = math.max(
+                0.0,
+                constraints.maxHeight - (kToolbarHeight + 12 + imageHeight),
+              );
 
-              ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: AspectRatio(
-                  aspectRatio: 16 / 11,
-                  child: Stack(
+              return Column(
+                children: [
+                  Row(
                     children: [
-                      PageView.builder(
-                        controller: _page,
-                        itemCount: _fossil.imageUrls.length,
-                        onPageChanged: (i) => setState(() => _pageIndex = i),
-                        itemBuilder: (_, i) => Image.network(_fossil.imageUrls[i], fit: BoxFit.cover),
+                      CircleIconButton(
+                        icon: Icons.arrow_back,
+                        onTap: () => Navigator.of(context).pop(),
                       ),
-                      Positioned(
-                        right: 10,
-                        top: 10,
-                        child: CircleIconButton(icon: Icons.open_in_full, onTap: () {}),
-                      ),
+                      const Spacer(),
+                      CircleIconButton(icon: Icons.more_horiz, onTap: _toggleImageExpanded),
                     ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Dots(count: _fossil.imageUrls.length, index: _pageIndex),
-              const SizedBox(height: 10),
+                  const SizedBox(height: 12),
 
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _fossil.name,
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _fossil.location,
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'User identification',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade800),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _fossil.tags.map((t) => ChipPill(label: t)).toList(),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'AI review results',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade800),
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Text(
-                    _fossil.aiDescription,
-                    style: TextStyle(fontSize: 13, height: 1.35, color: Colors.grey.shade800),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(child: PrimaryButton(label: 'Confirm', onTap: _confirm)),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 96,
-                    child: SecondaryButton(
-                      label: 'Edit',
-                      onTap: _edit,
-                      background: Colors.black,
-                      foreground: Colors.white,
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeInOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: imageWidth,
+                        height: imageHeight,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: Stack(
+                            children: [
+                          PageView.builder(
+                            controller: _page,
+                            itemCount: _fossil.imageUrls.length,
+                            onPageChanged: (i) => setState(() => _pageIndex = i),
+                            itemBuilder: (_, i) =>
+                                Image.network(_fossil.imageUrls[i], fit: BoxFit.cover),
+                          ),
+                              Positioned(
+                                right: 10,
+                                top: 10,
+                                child: CircleIconButton(
+                                  icon: Icons.open_in_full,
+                                  onTap: _toggleImageExpanded,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 500),
+                    reverseDuration: const Duration(milliseconds: 350),
+                    switchInCurve: Curves.easeInOutCubic,
+                    switchOutCurve: Curves.easeInOutCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SizeTransition(
+                          sizeFactor: animation,
+                          axisAlignment: -1,
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _isImageExpanded
+                        ? const SizedBox.shrink()
+                        : SizedBox(
+                            key: const ValueKey('details'),
+                            height: detailsHeight,
+                            child: Column(
+                              children: [
+                                const SizedBox(height: 10),
+                                Dots(count: _fossil.imageUrls.length, index: _pageIndex),
+                                const SizedBox(height: 10),
+
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    _fossil.name,
+                                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    _fossil.location,
+                                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'User identification',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.grey.shade800,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: _fossil.tags.map((t) => ChipPill(label: t)).toList(),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'AI review results',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.grey.shade800,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    child: Text(
+                                      _fossil.aiDescription,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        height: 1.35,
+                                        color: Colors.grey.shade800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(child: PrimaryButton(label: 'Confirm', onTap: _confirm)),
+                                    const SizedBox(width: 10),
+                                    SizedBox(
+                                      width: 96,
+                                      child: SecondaryButton(
+                                        label: 'Edit',
+                                        onTap: _edit,
+                                        background: Colors.black,
+                                        foreground: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                  ),
                 ],
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),

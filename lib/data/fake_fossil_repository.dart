@@ -44,18 +44,7 @@ class FakeFossilRepository implements FossilRepository {
       aiDescription:
           'The AI confidence is low. The object has a smooth surface with light coloration; additional images and context are recommended.',
     ),
-    const Fossil(
-      id: '4',
-      name: 'Sheep/goat jaw',
-      location: 'Noordwijk, NL',
-      matchPercent: 88,
-      imageUrls: [
-        'https://images.unsplash.com/photo-1558980394-0c5d29b9b3a5?auto=format&fit=crop&w=1200&q=80',
-      ],
-      tags: ['Shape', 'Texture'],
-      aiDescription:
-          'The AI suggests this is a jaw fragment with visible tooth sockets and curvature consistent with small ruminants.',
-    ),
+    
   ];
 
   FakeFossilRepository() {
@@ -65,7 +54,12 @@ class FakeFossilRepository implements FossilRepository {
   void _emit() => _controller.add(List.unmodifiable(_items));
 
   @override
-  Stream<List<Fossil>> watchUnreviewed() => _controller.stream;
+  Stream<List<Fossil>> watchUnreviewed() async* {
+    // send current items immediately on subscribe
+    yield List.unmodifiable(_items);
+    // then keep streaming updates
+    yield* _controller.stream;
+  }
 
   @override
   Future<void> updateExpertDraft({

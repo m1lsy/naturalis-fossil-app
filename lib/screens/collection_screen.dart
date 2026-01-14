@@ -14,13 +14,16 @@ class CollectionScreen extends StatefulWidget {
 class _CollectionScreenState extends State<CollectionScreen> {
   final FossilService _service = FossilService();
   final TextEditingController _searchController = TextEditingController();
-  
+
   List<Fossil> _masterList = [];
   List<Fossil> _displayList = [];
   List<Fossil> _pendingItems = [];
-  
+
   bool _showPanel = false;
-  int _toggleIndex = 0; 
+  int _toggleIndex = 0;
+  String? _selectedSort;
+  final Set<String> _selectedTypes = {};
+  bool _verifiedSelected = false;
 
   @override
   void initState() {
@@ -32,19 +35,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
   void _filterData() {
     String query = _searchController.text.toLowerCase();
-    
-    List<Fossil> source = _toggleIndex == 0 
-        ? _service.getAllApproved() 
-        : _service.getMyCollection();
+
+    List<Fossil> source =
+        _toggleIndex == 0 ? _service.getAllApproved() : _service.getMyCollection();
 
     setState(() {
       if (query.isEmpty) {
         _displayList = source;
       } else {
         _displayList = source.where((item) {
-          return item.name.toLowerCase().contains(query) || 
-                 item.scientificName.toLowerCase().contains(query) ||
-                 item.finderName.toLowerCase().contains(query);
+          return item.name.toLowerCase().contains(query) ||
+              item.scientificName.toLowerCase().contains(query) ||
+              item.finderName.toLowerCase().contains(query);
         }).toList();
       }
     });
@@ -58,33 +60,223 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   void _showFilterModal() {
+    final sortValue = _selectedSort;
+    final typesValue = Set<String>.from(_selectedTypes);
+    final verifiedValue = _verifiedSelected;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text("Filter & Sort", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
-              ListTile(
-                leading: const Icon(Icons.calendar_today),
-                title: const Text("Date: Newest First"),
-                onTap: () => Navigator.pop(context),
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            void updateState(VoidCallback fn) {
+              setState(fn);
+              setModalState(fn);
+            }
+
+            var currentSort = sortValue ?? _selectedSort;
+            var currentTypes = typesValue..addAll(_selectedTypes);
+            var currentVerified = verifiedValue || _verifiedSelected;
+
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const Align(
+                        alignment: Alignment.center,
+                        child: Text(
+                          "Filters",
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: GestureDetector(
+                          onTap: () => Navigator.pop(context),
+                          child: const CircleAvatar(
+                            radius: 16,
+                            backgroundColor: Colors.black,
+                            child: Icon(Icons.close, color: Colors.white, size: 18),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    "Sort by",
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      _FilterPill(
+                        label: "Newest first",
+                        selected: currentSort == "Newest first",
+                        onTap: () => updateState(() {
+                          _selectedSort = "Newest first";
+                        }),
+                      ),
+                      _FilterPill(
+                        label: "Oldest first",
+                        selected: currentSort == "Oldest first",
+                        onTap: () => updateState(() {
+                          _selectedSort = "Oldest first";
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  const Text(
+                    "Fossil type",
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      _FilterPill(
+                        label: "Mammals",
+                        selected: currentTypes.contains("Mammals"),
+                        onTap: () => updateState(() {
+                          _selectedTypes.contains("Mammals")
+                              ? _selectedTypes.remove("Mammals")
+                              : _selectedTypes.add("Mammals");
+                        }),
+                      ),
+                      _FilterPill(
+                        label: "Marine mammals",
+                        selected: currentTypes.contains("Marine mammals"),
+                        onTap: () => updateState(() {
+                          _selectedTypes.contains("Marine mammals")
+                              ? _selectedTypes.remove("Marine mammals")
+                              : _selectedTypes.add("Marine mammals");
+                        }),
+                      ),
+                      _FilterPill(
+                        label: "Human",
+                        selected: currentTypes.contains("Human"),
+                        onTap: () => updateState(() {
+                          _selectedTypes.contains("Human")
+                              ? _selectedTypes.remove("Human")
+                              : _selectedTypes.add("Human");
+                        }),
+                      ),
+                      _FilterPill(
+                        label: "Shells",
+                        selected: currentTypes.contains("Shells"),
+                        onTap: () => updateState(() {
+                          _selectedTypes.contains("Shells")
+                              ? _selectedTypes.remove("Shells")
+                              : _selectedTypes.add("Shells");
+                        }),
+                      ),
+                      _FilterPill(
+                        label: "Other",
+                        selected: currentTypes.contains("Other"),
+                        onTap: () => updateState(() {
+                          _selectedTypes.contains("Other")
+                              ? _selectedTypes.remove("Other")
+                              : _selectedTypes.add("Other");
+                        }),
+                      ),
+                      _FilterPill(
+                        label: "Tools",
+                        selected: currentTypes.contains("Tools"),
+                        onTap: () => updateState(() {
+                          _selectedTypes.contains("Tools")
+                              ? _selectedTypes.remove("Tools")
+                              : _selectedTypes.add("Tools");
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  const Text(
+                    "Verification status",
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      _FilterPill(
+                        label: "Verified by expert",
+                        selected: currentVerified,
+                        onTap: () => updateState(() {
+                          _verifiedSelected = !_verifiedSelected;
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 120,
+                        height: 44,
+                        child: ElevatedButton(
+                          onPressed: () => updateState(() {
+                            _selectedSort = null;
+                            _selectedTypes.clear();
+                            _verifiedSelected = false;
+                            Navigator.pop(context);
+                          }),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.black,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: const Text(
+                            "Delete",
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      SizedBox(
+                        width: 120,
+                        height: 44,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF6FC874),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: const Text(
+                            "Confirm",
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              ListTile(
-                leading: const Icon(Icons.sort_by_alpha),
-                title: const Text("Name: A-Z"),
-                onTap: () => Navigator.pop(context),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -93,7 +285,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF7F7F7),
       body: Stack(
         children: [
           SafeArea(
@@ -103,34 +295,37 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 _buildSearchBar(),
                 _buildToggleSwitch(),
                 _buildResultCount(),
-                Expanded(child: _buildGrid()),
+                Expanded(child: _buildList()),
               ],
             ),
           ),
-
-          if (_showPanel)
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: () => setState(() => _showPanel = false),
-                child: ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 5.0, sigmaY: 5.0),
-                    child: Container(
-                      color: Colors.black.withOpacity(0.2),
-                    ),
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_showPanel,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 250),
+                opacity: _showPanel ? 1 : 0,
+                child: GestureDetector(
+                  onTap: () => setState(() => _showPanel = false),
+                  child: Container(
+                    color: Colors.black.withOpacity(0.2),
                   ),
                 ),
               ),
             ),
-
-          if (_showPanel)
-            Align(
+          ),
+          AnimatedSlide(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            offset: _showPanel ? Offset.zero : const Offset(0, 1),
+            child: Align(
               alignment: Alignment.bottomCenter,
               child: ReviewPanel(
                 pendingItems: _pendingItems,
                 onClose: () => setState(() => _showPanel = false),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -144,24 +339,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
         children: [
           GestureDetector(
             onTap: () => setState(() => _showPanel = true),
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
-                color: Color(0xFF6CC26D),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                "${_pendingItems.length}",
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
+            child: const Icon(
+              Icons.notifications_none,
+              size: 24,
+              color: Colors.black,
             ),
           ),
-          const CircleAvatar(
-            backgroundColor: Colors.black,
-            radius: 16,
-            child: Icon(Icons.person, color: Colors.white, size: 20),
+          const Icon(
+            Icons.person_outline,
+            size: 24,
+            color: Colors.black,
           ),
         ],
       ),
@@ -174,7 +361,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Finds", style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Colors.black)),
+          const Text(
+            "Finds",
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w700,
+              color: Colors.black,
+            ),
+          ),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -188,20 +382,20 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   child: TextField(
                     controller: _searchController,
                     onChanged: (val) => _filterData(),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: "Search...",
                       hintStyle: TextStyle(color: Colors.grey),
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                      prefixIcon: Icon(Icons.search, color: Colors.grey),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                      suffixIcon: IconButton(
+                        onPressed: _showFilterModal,
+                        icon: const Icon(Icons.filter_alt_outlined, color: Colors.black),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              GestureDetector(
-                onTap: _showFilterModal,
-                child: const Icon(Icons.filter_alt_outlined, size: 28),
               ),
             ],
           ),
@@ -237,7 +431,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
           decoration: BoxDecoration(
             color: isSelected ? Colors.white : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
-            boxShadow: isSelected ? [const BoxShadow(color: Colors.black12, blurRadius: 2)] : [],
+            boxShadow: isSelected
+                ? [const BoxShadow(color: Colors.black12, blurRadius: 2)]
+                : [],
           ),
           alignment: Alignment.center,
           child: Text(
@@ -257,80 +453,164 @@ class _CollectionScreenState extends State<CollectionScreen> {
       padding: const EdgeInsets.only(left: 24, bottom: 10, right: 24),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Text("${_displayList.length} results", style: const TextStyle(color: Colors.grey)),
+        child: Text(
+          "${_displayList.length} results",
+          style: const TextStyle(color: Colors.grey),
+        ),
       ),
     );
   }
 
-  Widget _buildGrid() {
-    return GridView.builder(
+  Widget _buildList() {
+    return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 15,
-        mainAxisSpacing: 15,
-        childAspectRatio: 0.85, 
-      ),
       itemCount: _displayList.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 16),
       itemBuilder: (context, index) {
         final item = _displayList[index];
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: Stack(
-            fit: StackFit.expand,
+        return Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(25),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                color: Color(item.colorSeed),
-                child: const Icon(Icons.image, size: 50, color: Colors.white54),
-              ),
-              
-              Positioned(
-                top: 10,
-                left: 10,
-                child: CircleAvatar(
-                  radius: 14,
-                  backgroundColor: Colors.white,
-                  child: CircleAvatar(
-                    radius: 12,
-                    backgroundColor: Colors.grey[400],
-                    child: Text(item.finderName.isNotEmpty ? item.finderName[0] : "?", 
-                      style: const TextStyle(fontSize: 10, color: Colors.white)),
-                  ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Stack(
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: Container(
+                        color: Color(item.colorSeed),
+                        child: const Center(
+                          child: Icon(Icons.image, size: 50, color: Colors.white54),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 12,
+                      top: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x11000000),
+                              blurRadius: 10,
+                              offset: Offset(0, 4),
+                            )
+                          ],
+                        ),
+                      child: Text(
+                        item.dateSubmitted,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-
-              Positioned(
-                bottom: 0, left: 0, right: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [Colors.black.withOpacity(0.8), Colors.transparent],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(5, 10, 5, 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 38,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w500,
+                                height: 1.0,
+                              ),
+                            ),
+                            Text(
+                              item.scientificName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.0,
+                                color: Colors.grey[700],
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.name,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: const BoxDecoration(
+                        color: Colors.black,
+                        shape: BoxShape.circle,
                       ),
-                      Text(
-                        item.scientificName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white70, fontSize: 11),
+                      child: const Icon(
+                        Icons.arrow_forward,
+                        color: Colors.white,
+                        size: 18,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _FilterPill({
+    required this.label,
+    this.selected = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? Colors.black : Colors.white,
+          border: Border.all(color: Colors.black, width: 1),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: selected ? Colors.white : Colors.black,
+          ),
+        ),
+      ),
     );
   }
 }
